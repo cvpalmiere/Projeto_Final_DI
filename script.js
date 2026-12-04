@@ -14,6 +14,7 @@ let paginaIndex = 0;
 let toastTimer = null;
 let saveTimer = null;
 let selecaoSalva = null;
+let ultimoConteudoValido = '';
 let arraste = null;
 let zTop = 20;
 let slideAtual = 0;
@@ -46,7 +47,7 @@ function esc(texto) {
 function sanitizar(html) {
   const doc = new DOMParser().parseFromString(`<div>${html || ''}</div>`, 'text/html');
   const raiz = doc.body.firstElementChild;
-  raiz.querySelectorAll('script,style,iframe,object,embed,link,meta,form,base').forEach((n) => n.remove());
+  raiz.querySelectorAll('script,style,iframe,object,embed,link,meta,form,base,.wrap-blocker').forEach((n) => n.remove());
   raiz.querySelectorAll('*').forEach((el) => {
     [...el.attributes].forEach((a) => {
       if (a.name.toLowerCase().startsWith('on') || /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name);
@@ -235,6 +236,32 @@ function handleContactSubmit(e) {
   }
   $('form-contato').reset();
   showToast('Sugestão enviada com sucesso');
+}
+
+function handleReviewSubmit(e) {
+  e.preventDefault();
+  const nome = $('avaliacao-nome')?.value.trim();
+  const nota = Number($('avaliacao-nota')?.value) || 5;
+  const comentario = $('avaliacao-comentario')?.value.trim();
+  const lista = $('lista-avaliacoes');
+  if (!nome || !comentario || !lista) return;
+
+  const estrelas = Array.from({ length: 5 }, (_, i) =>
+    `<svg width="16" height="16" viewBox="0 0 24 24" fill="${i < nota ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`
+  ).join('');
+
+  const card = document.createElement('article');
+  card.className = 'custom-card p-6';
+  card.innerHTML = `
+    <div class="flex items-center justify-between gap-2 mb-2">
+      <h4 class="font-black text-base text-primary">${esc(nome)}</h4>
+      <div class="flex items-center gap-1 text-primary" aria-label="Avaliação: ${nota} de 5 estrelas">${estrelas}</div>
+    </div>
+    <p class="text-sm opacity-85">${esc(comentario)}</p>`;
+
+  lista.prepend(card);
+  $('form-avaliacao').reset();
+  showToast('Avaliação publicada com sucesso');
 }
 
 function garantirPaginas(caderno) {
@@ -455,7 +482,9 @@ function renderCurrentPage() {
   const p = paginaAtual();
   if (!p) return;
   $('sheet-page-label').textContent = `Página ${paginaIndex + 1}`;
-  $('editor-content').innerHTML = sanitizar(p.conteudo);
+  const conteudoLimpo = sanitizar(p.conteudo);
+  $('editor-content').innerHTML = conteudoLimpo;
+  ultimoConteudoValido = conteudoLimpo;
   $('btn-delete-page').style.display = cadernoAtual.paginas.length > 1 ? 'inline-block' : 'none';
   $('bookmark-ribbon').classList.toggle('hidden', !p.marcada);
 
@@ -511,6 +540,7 @@ function moverArraste(e) {
   item.y = limitar(pt.clientY - bodyRect.top - dy, 0, bodyRect.height - el.offsetHeight);
   el.style.left = item.x + 'px';
   el.style.top = item.y + 'px';
+  atualizarBloqueioTexto();
 }
 
 function finalizarArraste() {
@@ -530,6 +560,7 @@ function moverComTeclado(e, el, item) {
   item.y = limitar((item.y || 0) + dir[1] * passo, 0, corpo.clientHeight - el.offsetHeight);
   el.style.left = item.x + 'px';
   el.style.top = item.y + 'px';
+  atualizarBloqueioTexto();
   agendarSalvamento();
 }
 
@@ -546,6 +577,91 @@ document.addEventListener('mousemove', moverArraste);
 document.addEventListener('mouseup', finalizarArraste);
 document.addEventListener('touchmove', moverArraste, { passive: false });
 document.addEventListener('touchend', finalizarArraste);
+
+function atualizarBloqueioTexto(alvo = $('editor-content'), pagina = paginaAtual()) {
+  if (!alvo || !pagina) return;
+
+  alvo.querySelectorAll('.wrap-blocker').forEach((el) => el.remove());
+
+  const corpo = $('page-body');
+  if (!corpo) return;
+
+  const larguraFolha = corpo.clientWidth;
+  const paddingEsq = parseFloat(getComputedStyle(corpo).paddingLeft) || 40;
+  const paddingDir = parseFloat(getComputedStyle(corpo).paddingRight) || 24;
+  const paddingTopo = parseFloat(getComputedStyle(corpo).paddingTop) || 24;
+  const margemSeguranca = 14;
+
+  const itens = [];
+  const layer = pagina === paginaAtual() ? $('floating-layer') : null;
+
+  pagina.notas.forEach((n, idx) => {
+    const el = layer?.querySelectorAll('.sticky-note-card')[idx];
+    itens.push({
+      x: n.x || 0,
+      y: n.y || 0,
+      w: el?.offsetWidth || 196,
+      h: el?.offsetHeight || 160
+    });
+  });
+
+  pagina.imagens.forEach((img, idx) => {
+    const el = layer?.querySelectorAll('.sheet-image-card')[idx];
+    itens.push({
+      x: img.x || 0,
+      y: img.y || 0,
+      w: img.width || el?.offsetWidth || 240,
+      h: el?.offsetHeight || 180
+    });
+  });
+
+  const esquerda = [];
+  const direita = [];
+  itens.forEach((item) => {
+    const centroX = item.x + item.w / 2;
+    if (centroX < larguraFolha / 2) esquerda.push(item);
+    else direita.push(item);
+  });
+
+  const fragmento = document.createDocumentFragment();
+
+  const montarLado = (lista, lado) => {
+    lista.sort((a, b) => a.y - b.y);
+    let fundoAnterior = 0;
+
+    lista.forEach((item) => {
+      const topoRelativo = Math.max(0, item.y - paddingTopo - 4);
+      const alturaItem = item.h + margemSeguranca;
+      const offsetTop = Math.max(0, topoRelativo - fundoAnterior);
+      const alturaBloco = offsetTop + alturaItem;
+
+      const larguraOcupada =
+        lado === 'left'
+          ? Math.max(0, item.x + item.w - paddingEsq + margemSeguranca)
+          : Math.max(0, larguraFolha - item.x - paddingDir + margemSeguranca);
+
+      const blocker = document.createElement('div');
+      blocker.className = 'wrap-blocker';
+      blocker.setAttribute('contenteditable', 'false');
+      blocker.setAttribute('aria-hidden', 'true');
+      blocker.style.cssText = `
+        float: ${lado};
+        clear: ${lado};
+        width: ${Math.round(larguraOcupada)}px;
+        height: ${Math.round(alturaBloco)}px;
+        shape-outside: inset(${Math.round(offsetTop)}px 0 0 0);
+      `;
+
+      fragmento.appendChild(blocker);
+      fundoAnterior = topoRelativo + alturaItem;
+    });
+  };
+
+  montarLado(esquerda, 'left');
+  montarLado(direita, 'right');
+
+  alvo.prepend(fragmento);
+}
 
 function renderFloating() {
   const layer = $('floating-layer');
@@ -594,9 +710,12 @@ function renderFloating() {
         </div>
       </div>
       <img src="${esc(img.src)}" alt="Imagem adicionada ao caderno">`;
+    card.querySelector('img').onload = () => atualizarBloqueioTexto();
     prepararCabecalhoMovel(card.querySelector('.sheet-image-header'), card, img, 'Imagem');
     layer.appendChild(card);
   });
+
+  atualizarBloqueioTexto();
 }
 
 function saveEditorSelection() {
@@ -645,8 +764,28 @@ function changeTextColor(cor) {
 
 function handleEditorInput() {
   const p = paginaAtual();
-  if (!p) return;
-  p.conteudo = $('editor-content').innerHTML;
+  const ed = $('editor-content');
+  if (!p || !ed) return;
+
+  if (ed.scrollHeight > ed.clientHeight + 2) {
+    ed.innerHTML = ultimoConteudoValido;
+    atualizarBloqueioTexto();
+
+    const range = document.createRange();
+    range.selectNodeContents(ed);
+    range.collapse(false);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+
+    showToast('Espaço da folha A4 esgotado! Crie uma Nova Página.', true);
+    return;
+  }
+
+  const clone = ed.cloneNode(true);
+  clone.querySelectorAll('.wrap-blocker').forEach((el) => el.remove());
+  ultimoConteudoValido = clone.innerHTML;
+  p.conteudo = ultimoConteudoValido;
   agendarSalvamento();
 }
 
@@ -660,9 +799,28 @@ function changeSheetStyle(pauta) {
 
 function changeEditorTextSize(size) {
   if (!cadernoAtual) return;
-  cadernoAtual.tamanhoTexto = Number(size);
-  $('editor-content').style.fontSize = size + 'px';
-  salvar();
+  const ed = $('editor-content');
+  const temSelecao = selecaoSalva && !selecaoSalva.collapsed && ed.contains(selecaoSalva.startContainer);
+
+  if (temSelecao) {
+    focarEditor();
+    document.execCommand('fontSize', false, '7');
+    ed.querySelectorAll('font[size="7"]').forEach((fontEl) => {
+      const span = document.createElement('span');
+      span.style.fontSize = size + 'px';
+      span.style.lineHeight = 'inherit';
+      while (fontEl.firstChild) span.appendChild(fontEl.firstChild);
+      fontEl.replaceWith(span);
+    });
+    saveEditorSelection();
+    handleEditorInput();
+    $('editor-size-select').value = String(cadernoAtual.tamanhoTexto || 16);
+  } else {
+    cadernoAtual.tamanhoTexto = Number(size);
+    ed.style.fontSize = size + 'px';
+    salvar();
+    handleEditorInput();
+  }
 }
 
 function formatBold() {
@@ -783,7 +941,7 @@ function montarImpressao() {
   area.innerHTML = '';
   const classe = classeFolha(cadernoAtual.pauta);
   const tamanho = (cadernoAtual.tamanhoTexto || 16) + 'px';
-  const larguraTela = $('page-body')?.clientWidth || 960;
+  const larguraTela = $('page-body')?.clientWidth || 760;
   const pct = (v) => ((Number(v) || 0) / larguraTela * 100).toFixed(3) + '%';
 
   cadernoAtual.paginas.forEach((p, i) => {
@@ -829,6 +987,7 @@ function montarImpressao() {
     conteudo.className = 'editor-content';
     conteudo.style.fontSize = tamanho;
     conteudo.innerHTML = sanitizar(p.conteudo);
+    atualizarBloqueioTexto(conteudo, p);
 
     if (p.marcada) {
       const fita = document.createElement('div');
