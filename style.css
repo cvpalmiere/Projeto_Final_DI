@@ -107,8 +107,15 @@ body {
   background-size: 18px 18px;
 }
 
+/* Tamanho exato de folha A4 na tela */
 .notebook-sheet {
   position: relative;
+  width: 210mm;
+  max-width: 100%;
+  height: 297mm;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
   background-color: var(--bg-card);
   box-shadow: none;
 }
@@ -141,7 +148,10 @@ body {
 
 .page-body {
   position: relative;
-  min-height: 640px;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   border-left: 2px solid var(--margin-line);
   margin-left: 24px;
   overflow: hidden;
@@ -170,11 +180,14 @@ body {
 .editor-content {
   position: relative;
   z-index: 1;
-  min-height: 580px;
+  flex: 1;
+  height: 100%;
+  overflow: hidden;
   line-height: 28px;
   font-size: 16px;
   outline: none;
   word-wrap: break-word;
+  word-break: break-word;
 }
 
 .editor-content:empty::before {
@@ -195,6 +208,13 @@ body {
   align-items: center;
   gap: 8px;
   line-height: 28px;
+}
+
+/* Bloqueador invisível que faz o texto desviar de post-its e imagens */
+.wrap-blocker {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .floating-layer {
@@ -448,6 +468,11 @@ input, select {
   color: inherit;
 }
 
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
 @media print {
   * {
     -webkit-print-color-adjust: exact !important;
@@ -456,7 +481,13 @@ input, select {
   .no-print {
     display: none !important;
   }
+  body > :not(#print-area) {
+    display: none !important;
+  }
   body {
+    display: block !important;
+    min-height: 0 !important;
+    margin: 0 !important;
     background-color: #FFFFFF !important;
     color: #1F1F22 !important;
     --bg-card: #FFFFFF;
@@ -469,13 +500,32 @@ input, select {
     --text-main: #1F1F22;
     --text-muted: #5B5B61;
   }
-  .notebook-sheet {
+  #print-area {
+    display: block !important;
+    width: 210mm;
+  }
+  .notebook-sheet,
+  .print-page {
+    width: 210mm !important;
+    height: 297mm !important;
+    margin: 0 !important;
     background-color: #FFFFFF !important;
-    border: 1px solid #D6CFC3 !important;
+    border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
+    box-sizing: border-box;
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+    break-after: page;
+    page-break-after: always;
+  }
+  .print-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
   .page-body {
-    margin-left: 12px !important;
+    margin-left: 24px !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
@@ -487,6 +537,10 @@ input, select {
   .sticky-note-card::after {
     border-color: transparent transparent #FFFFFF transparent !important;
   }
+  .print-page .sticky-note-card::before,
+  .print-page .sticky-note-card::after {
+    display: none;
+  }
   .sheet-image-card {
     border: none !important;
     background: transparent !important;
@@ -494,40 +548,6 @@ input, select {
   .sheet-image-header {
     display: none !important;
   }
-  .print-page {
-    break-after: page;
-    page-break-after: always;
-  }
-  .print-page:last-child {
-    break-after: auto;
-    page-break-after: auto;
-  }
-  .print-page .sticky-note-card::before,
-  .print-page .sticky-note-card::after {
-    display: none;
-  }
-  body > :not(#print-area) {
-    display: none !important;
-  }
-  body {
-    display: block !important;
-    min-height: 0 !important;
-    background-color: #FFFFFF !important;
-  }
-  #print-area {
-    display: block !important;
-    width: 100%;
-  }
-  .print-page {
-    width: 100%;
-    box-sizing: border-box;
-    overflow: hidden;
-  }
-}
-
-@page {
-  size: A4 portrait;
-  margin: 12mm;
 }
 
 .print-head {
@@ -548,8 +568,9 @@ input, select {
 
 .print-page .page-body {
   position: relative;
+  flex: 1;
+  min-height: 0;
   padding: 24px 24px 24px 40px;
-  min-height: 232mm;
 }
 
 #print-area {
