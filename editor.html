@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8">
@@ -28,8 +28,6 @@
 
   <a href="#conteudo-principal" class="skip-link no-print">Pular para o conteúdo principal</a>
 
-  <a href="#conteudo-principal" class="skip-link no-print">Pular para o conteúdo principal</a>
-
   <header class="custom-header py-4 px-6 flex flex-wrap items-center justify-between gap-4 no-print">
     <div class="flex items-center gap-4">
       <a href="dashboard.html" class="px-4 py-2 rounded-lg border-2 border-accent font-black text-xs uppercase tracking-wider hover:bg-accent hover:text-on-accent transition">Voltar ao Armário</a>
@@ -46,6 +44,8 @@
         <button type="button" onclick="changeFontSize(-1)" class="px-2 py-1 bg-accent text-on-accent rounded font-bold text-xs hover:bg-primary hover:text-on-primary transition" aria-label="Diminuir fonte">Menor</button>
         <button type="button" onclick="changeFontSize(0)" class="px-2 py-1 bg-accent text-on-accent rounded font-bold text-xs hover:bg-primary hover:text-on-primary transition" aria-label="Restaurar fonte padrão">Padrão</button>
         <button type="button" onclick="changeFontSize(1)" class="px-2 py-1 bg-accent text-on-accent rounded font-bold text-xs hover:bg-primary hover:text-on-primary transition" aria-label="Aumentar fonte">Maior</button>
+        <button type="button" id="btn-ler" class="px-2 py-1 bg-accent text-on-accent rounded font-bold text-xs hover:bg-primary hover:text-on-primary transition" aria-label="Ouvir texto da página">Ouvir</button>
+        <button type="button" id="btn-parar" class="px-2 py-1 bg-accent text-on-accent rounded font-bold text-xs hover:bg-primary hover:text-on-primary transition" aria-label="Parar leitura">Parar</button>
         <button type="button" onclick="toggleTheme()" class="theme-switch" aria-label="Alternar tema">
           <span class="theme-switch-knob">
             <svg class="icon-sun" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -140,5 +140,17 @@
   </footer>
 
   <script src="script.js"></script>
+
+  <div vw class="enabled no-print">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    new window.VLibras.Widget('https://vlibras.gov.br/app');
+  </script>
+
 </body>
 </html>

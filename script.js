@@ -855,8 +855,47 @@ window.addEventListener('afterprint', () => {
   if (area) area.innerHTML = '';
 });
 
+function initAudioReader() {
+  const btnLer = $('btn-ler');
+  const btnParar = $('btn-parar');
+  if (!btnLer || !btnParar) return;
+
+  btnLer.addEventListener('click', () => {
+    if (!('speechSynthesis' in window)) {
+      showToast('Leitura em áudio não suportada neste navegador', true);
+      return;
+    }
+    window.speechSynthesis.cancel();
+
+    const textoSelecionado = window.getSelection().toString().trim();
+    const editor = $('editor-content');
+    const texto = textoSelecionado || editor?.innerText.trim() || $('conteudo-principal')?.innerText.trim() || document.body.innerText.trim();
+
+    if (!texto) {
+      showToast('Nenhum texto encontrado para leitura', true);
+      return;
+    }
+
+    const fala = new SpeechSynthesisUtterance(texto);
+    fala.lang = 'pt-BR';
+    fala.rate = 1.0;
+    window.speechSynthesis.speak(fala);
+    showToast('Iniciando leitura em áudio');
+  });
+
+  btnParar.addEventListener('click', () => {
+    window.speechSynthesis.cancel();
+    showToast('Leitura interrompida');
+  });
+
+  window.addEventListener('beforeunload', () => {
+    window.speechSynthesis.cancel();
+  });
+}
+
 applySavedPreferences();
 renderDashboard();
 initEditor();
 initCarousel();
 initContact();
+initAudioReader();
