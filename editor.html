@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8">
@@ -70,7 +70,7 @@
     </div>
   </header>
 
-  <section id="editor-toolbar" aria-label="Ferramentas de edição" class="custom-card mx-auto mt-6 px-5 py-3 w-[95%] max-w-5xl flex flex-wrap items-center justify-between gap-3 no-print">
+  <section id="editor-toolbar" aria-label="Ferramentas de edição" class="custom-card sticky top-3 z-30 mx-auto mt-6 px-5 py-3 w-[95%] max-w-5xl flex flex-wrap items-center justify-between gap-3 shadow-lg no-print">
     <div class="flex flex-wrap items-center gap-2">
       <select id="editor-pauta-select" aria-label="Estilo de folha" onchange="changeSheetStyle(this.value)" class="px-3 py-2 rounded-lg border-2 border-accent bg-transparent text-xs font-black">
         <option value="Com pauta" class="bg-surface text-on-accent">Com pauta</option>
@@ -79,10 +79,14 @@
         <option value="Pontilhado" class="bg-surface text-on-accent">Pontilhado</option>
       </select>
 
-      <select id="editor-size-select" aria-label="Tamanho do texto da folha" onchange="changeEditorTextSize(this.value)" class="px-3 py-2 rounded-lg border-2 border-accent bg-transparent text-xs font-black">
-        <option value="16" class="bg-surface text-on-accent">Texto 16</option>
+      <select id="editor-size-select" aria-label="Tamanho do texto da folha ou seleção" onchange="changeEditorTextSize(this.value)" class="px-3 py-2 rounded-lg border-2 border-accent bg-transparent text-xs font-black">
+        <option value="12" class="bg-surface text-on-accent">Texto 12</option>
+        <option value="14" class="bg-surface text-on-accent">Texto 14</option>
+        <option value="16" class="bg-surface text-on-accent" selected>Texto 16</option>
         <option value="18" class="bg-surface text-on-accent">Texto 18</option>
         <option value="20" class="bg-surface text-on-accent">Texto 20</option>
+        <option value="24" class="bg-surface text-on-accent">Texto 24</option>
+        <option value="28" class="bg-surface text-on-accent">Texto 28</option>
       </select>
 
       <label class="color-picker-wrap" for="editor-color-picker">
@@ -114,7 +118,7 @@
     </div>
 
     <div id="editor-workspace" class="flex flex-col md:flex-row items-start justify-center gap-4">
-      <div id="notebook-sheet" class="notebook-sheet flex-grow w-full rounded-xl border-2 border-accent overflow-hidden">
+      <div id="notebook-sheet" class="notebook-sheet flex-shrink-0 rounded-xl border-2 border-accent overflow-hidden">
         <div id="bookmark-ribbon" class="bookmark-ribbon hidden" aria-hidden="true"></div>
         <div class="px-6 py-3 border-b-2 border-accent flex justify-between items-center text-xs font-black uppercase tracking-wider">
           <span id="sheet-header-label">Matéria / Caderno</span>
